@@ -111,7 +111,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 <style>
 #viewer{background:#000;z-index:10;touch-action:none;opacity:0;transition:opacity .18s}
 #viewer.vis{opacity:1}
-#vimg{position:absolute;left:50%;top:50%;transform-origin:50% 50%;will-change:transform;pointer-events:none}
+#vimg{position:absolute;left:0;top:0;transform-origin:50% 50%;will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;pointer-events:none;max-width:none}
 #vimg.anim{transition:transform .26s cubic-bezier(.2,.8,.2,1)}
 .back{position:absolute;left:8px;top:calc(8px + env(safe-area-inset-top));z-index:2;display:flex;align-items:center;gap:2px;color:#fff;font-size:17px;padding:10px 14px 10px 6px;background:rgba(0,0,0,.35);border-radius:22px;transition:opacity .2s}
 .back svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
@@ -192,7 +192,7 @@ const pct=(v,ax)=>(v/(ax?7324:W2)*100)+'%';
 page.insertAdjacentHTML('beforeend',photos.map((p,i)=>{
   const [x,y,w,h]=p.r, n=p.inset||0;
   const st=`left:${pct(x+n)};top:${pct(y+n,1)};width:${pct(w-2*n)};height:${pct(h-2*n,1)};`;
-  return `<div class="hit" data-i="${i}" style="${st}" data-rad="${p.rad||0}">${p.hero?`<img src="${p.src}" alt="" decoding="async">`:''}</div>`;
+  return `<div class="hit" data-i="${i}" style="${st}" data-rad="${p.rad||0}">${p.hero?`<img src="${p.src.replace('.jpg','_sm.jpg')}" alt="" decoding="async">`:''}</div>`;
 }).join('')+`<div class="q" id="rq" style="left:${pct(164)};top:${pct(250,1)}"></div>
 <div class="hit" id="topbtn" style="left:${pct(640)};top:${pct(7210,1)};width:${pct(150)};height:${pct(86,1)}"></div>
 <div class="hit" id="xbtn" style="left:${pct(20)};top:${pct(10,1)};width:${pct(110)};height:${pct(90,1)}"></div>`);
@@ -210,31 +210,43 @@ function runSearch(){
   requestAnimationFrame(()=>{ ld.style.transition='width .45s ease-out, opacity .2s .5s'; ld.style.width='100%'; ld.style.opacity=0; });
 }
 $('topbtn').addEventListener('click',()=>res.scrollTo({top:0,behavior:'smooth'}));
-$('xbtn').addEventListener('click',()=>{ res.classList.remove('on'); home.classList.add('on'); setQ(); });
+$('xbtn').addEventListener('click',()=>{ query=''; shift=0; mode='abc'; drawKb(); res.classList.remove('on'); home.classList.add('on'); closeKb(); });
 page.addEventListener('click',e=>{ const h=e.target.closest('.hit[data-i]'); if(h) openViewer(+h.dataset.i,null); });
 
 /* ---------- viewer with pinch zoom ---------- */
 let V={s:1,tx:0,ty:0,bw:0,bh:0,open:false};
 let G=null, lastTap=0;
-function apply(anim){ vimg.classList.toggle('anim',!!anim); vimg.style.transform=`translate(-50%,-50%) translate(${V.tx}px,${V.ty}px) scale(${V.s})`; }
-function fitSize(nw,nh){ const W=viewer.clientWidth,H=viewer.clientHeight,k=Math.min(W/nw,H/nh); V.bw=nw*k; V.bh=nh*k; vimg.style.width=V.bw+'px'; vimg.style.height=V.bh+'px'; }
+let LW=1,LH=1;
+function apply(anim){
+  if(vimg.classList.contains('anim')!==!!anim) vimg.classList.toggle('anim',!!anim);
+  const W=viewer.clientWidth,H=viewer.clientHeight;
+  vimg.style.transform=`translate3d(${W/2-LW/2+V.tx}px,${H/2-LH/2+V.ty}px,0) scale(${V.s*V.bw/LW})`;
+}
+function fitSize(nw,nh){
+  const W=viewer.clientWidth,H=viewer.clientHeight,k=Math.min(W/nw,H/nh); V.bw=nw*k; V.bh=nh*k;
+  // the layer is laid out once at up to 1600px wide and only scaled after that
+  const cap=Math.min(1,1600/nw,1600/nh); LW=Math.max(V.bw,nw*cap); LH=LW*nh/nw;
+  vimg.style.width=LW+'px'; vimg.style.height=LH+'px';
+}
 function fromRect(el){ // place image over the photo's on-screen spot
   const r=el.getBoundingClientRect(), pr=viewer.getBoundingClientRect();
   V.s=Math.max(r.width/V.bw,r.height/V.bh);
   V.tx=r.left+r.width/2-(pr.left+pr.width/2); V.ty=r.top+r.height/2-(pr.top+pr.height/2);
 }
+let opening=false;
 function openViewer(i,touches){
+  if(opening||V.open) return; opening=true;
   const p=photos[i], el=page.querySelector(`.hit[data-i="${i}"]`);
   const show=()=>{
     viewer.classList.add('on');
     fitSize(vimg.naturalWidth||p.r[2],vimg.naturalHeight||p.r[3]);
     fromRect(el); apply(false);
-    viewer.classList.add('on'); V.open=true;
+    viewer.classList.add('on'); V.open=true; opening=false;
     requestAnimationFrame(()=>{ viewer.classList.add('vis');
       if(touches){ startGesture(touches); } else requestAnimationFrame(()=>{V.s=1;V.tx=0;V.ty=0;apply(true);}); });
   };
-  if(vimg.getAttribute('src')===p.src && vimg.complete) show();
-  else { vimg.onload=show; vimg.src=p.src; if(vimg.complete&&vimg.naturalWidth){vimg.onload=null;show();} }
+  if(vimg.getAttribute('src')===p.src && vimg.complete && vimg.naturalWidth) show();
+  else { vimg.onload=null; vimg.src=p.src; (vimg.decode?vimg.decode():Promise.reject()).then(show,()=>{ if(vimg.complete&&vimg.naturalWidth) show(); else vimg.onload=show; }); }
 }
 function closeViewer(){ viewer.classList.remove('vis'); V.open=false; G=null; setTimeout(()=>viewer.classList.remove('on'),180); }
 $('back').addEventListener('click',closeViewer);
@@ -277,7 +289,7 @@ document.addEventListener('touchmove',e=>{
   if(G.type===2&&t.length>=2){
     const a=t[0],b=t[1], d=Math.hypot(a.clientX-b.clientX,a.clientY-b.clientY);
     const m={x:(a.clientX+b.clientX)/2,y:(a.clientY+b.clientY)/2};
-    V.s=Math.min(10,Math.max(0.4,G.s0*d/G.d0));
+    V.s=Math.min(8,Math.max(0.4,G.s0*d/G.d0));
     V.tx=m.x-c.x-V.s*G.qx; V.ty=m.y-c.y-V.s*G.qy; apply(false);
   } else if(G.type===1&&t.length===1){
     const dx=t[0].clientX-G.x0, dy=t[0].clientY-G.y0;
@@ -303,7 +315,7 @@ document.addEventListener('touchend',e=>{
 // desktop: wheel / trackpad pinch
 viewer.addEventListener('wheel',e=>{ e.preventDefault(); const c=C();
   const qx=(e.clientX-c.x-V.tx)/V.s,qy=(e.clientY-c.y-V.ty)/V.s;
-  V.s=Math.min(10,Math.max(1,V.s*Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.002))));
+  V.s=Math.min(8,Math.max(1,V.s*Math.exp(-e.deltaY*(e.ctrlKey?0.01:0.002))));
   V.tx=e.clientX-c.x-V.s*qx; V.ty=e.clientY-c.y-V.s*qy; clampPan(); apply(false);
 },{passive:false});
 window.addEventListener('resize',()=>{ if(V.open){ fitSize(vimg.naturalWidth,vimg.naturalHeight); clampPan(); apply(false);} });

@@ -27,13 +27,14 @@ jobs:
         with:
           name: SeekSensiProp-ipa
           path: SeekSensiProp.ipa
-      - name: Save IPA to the "ipa" branch
+      - name: Add IPA to the "ipa" branch (older versions are kept)
         run: |
-          mkdir out && cp SeekSensiProp.ipa out/
+          V=$(cat VERSION)
+          git clone -q --depth 1 -b ipa "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" out || (mkdir out && cd out && git init -q -b ipa)
+          cp SeekSensiProp.ipa "out/SeekSensi-$V.ipa"
           cd out
-          git init -q -b ipa
           git config user.name "github-actions"
           git config user.email "github-actions@users.noreply.github.com"
-          git add SeekSensiProp.ipa
-          git commit -qm "Build ${GITHUB_SHA::7}"
-          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ipa
+          git add -A
+          git commit -qm "SeekSensi $V (${GITHUB_SHA::7})"
+          git push "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ipa
