@@ -2,6 +2,8 @@ name: Build IPA
 on:
   push:
   workflow_dispatch:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: macos-15
@@ -25,3 +27,13 @@ jobs:
         with:
           name: SeekSensiProp-ipa
           path: SeekSensiProp.ipa
+      - name: Save IPA to the "ipa" branch
+        run: |
+          mkdir out && cp SeekSensiProp.ipa out/
+          cd out
+          git init -q -b ipa
+          git config user.name "github-actions"
+          git config user.email "github-actions@users.noreply.github.com"
+          git add SeekSensiProp.ipa
+          git commit -qm "Build ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" ipa
