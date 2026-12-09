@@ -76,7 +76,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
   <div class="hero">
     <div class="bar" id="bar">
       <div class="badge"><b>Ss</b></div>
-      <div class="field" id="field"><span id="qtext"></span><span class="caret"></span><span class="ph" id="ph">Search</span></div>
+      <div class="field" id="field"><span id="qtext" style="white-space:pre"></span><span class="caret"></span><span class="ph" id="ph">Search</span></div>
       <button class="mag" id="mag" aria-label="Search"><svg viewBox="0 0 40 40"><circle cx="16" cy="16" r="11.5"/><path d="M24.5 24.5L36 36"/></svg></button>
     </div>
     <div class="chips"><span>All</span><span>Images</span><span>Maps</span><span>News</span><span>Videos</span></div>
@@ -140,13 +140,15 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 {
 const $=id=>document.getElementById(id);
 const home=$('home'),res=$('results'),viewer=$('viewer'),page=$('page'),kb=$('kb'),vimg=$('vimg');
-let query='';
+// VIDEO build: the bar starts with PRE and any key tap types the next letter of TYPE
+const VIDEO=true, PRE='Black ', TYPE='Oak';
+let query=VIDEO?PRE:'', typed=0;
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
 
 /* ---------- keyboard ---------- */
 const L1=['qwertyuiop','asdfghjkl','zxcvbnm'], N1=['1234567890','-/:;()$&@"','.,?!\''];
-let mode='abc',shift=0,lastShift=0; // shift: 0 off, 1 once, 2 lock
+let mode='abc',shift=VIDEO?1:0,lastShift=0; // shift: 0 off, 1 once, 2 lock
 const shSvg='<svg viewBox="0 0 24 24"><path d="M12 3.5L3.5 12.5h4.8V20h7.4v-7.5h4.8z"/></svg>';
 const bsSvg='<svg viewBox="0 0 24 24"><path d="M8.5 5H21v14H8.5L2.5 12z"/><path d="M11.5 9l6 6M17.5 9l-6 6"/></svg>';
 function drawKb(){
@@ -165,8 +167,17 @@ function setQ(){ $('qtext').textContent=query; $('ph').style.display=query||home
 function openKb(){ home.classList.add('typing'); kb.classList.add('on'); setQ(); }
 function closeKb(){ home.classList.remove('typing'); kb.classList.remove('on'); setQ(); }
 let bsTimer=null;
+function nextKey(){ // the key the scripted next letter lives on
+  if(!VIDEO||typed>=TYPE.length) return null;
+  return kb.querySelector(`.k[data-c="${TYPE[typed].toLowerCase()}"]`);
+}
 function press(k){
   const c=k.dataset.c, a=k.dataset.a;
+  if(VIDEO&&a!=='search'){ // whatever she taps, the right letter appears
+    if(typed<TYPE.length){ query+=TYPE[typed]; typed++;
+      const up=typed<TYPE.length&&TYPE[typed]!==TYPE[typed].toLowerCase(); shift=up?1:0; mode='abc'; drawKb(); setQ(); }
+    return;
+  }
   if(c!==undefined){ query+= (mode==='abc'&&shift)?c.toUpperCase():c; if(shift===1){shift=0;drawKb();} setQ(); return; }
   if(a==='bs'){ query=query.slice(0,-1); setQ(); }
   else if(a==='shift'){ const t=Date.now(); if(shift===0) shift=(t-lastShift<330)?2:1; else if(shift===1) shift=(t-lastShift<330)?2:0; else shift=0; lastShift=t; drawKb(); }
@@ -190,14 +201,16 @@ const pop=document.createElement('div'); pop.className='pop'; kb.appendChild(pop
 let popT=null;
 kb.addEventListener('pointerdown',e=>{
   const k=e.target.closest('.k')||nearestKey(e.clientX,e.clientY); if(!k) return; e.preventDefault();
-  k.classList.add('dn'); setTimeout(()=>k.classList.remove('dn'),110);
-  if(k.classList.contains('lt')){ // iPhone-style letter preview above the key
+  const show=(VIDEO&&k.dataset.a!=='search')?nextKey():k;
+  if(VIDEO&&!show){ return; } // all letters typed: only search does anything
+  show.classList.add('dn'); setTimeout(()=>show.classList.remove('dn'),110);
+  if(show.classList.contains('lt')){ const k=show; // iPhone-style letter preview above the key
     const r=k.getBoundingClientRect(), kr=kb.getBoundingClientRect();
     pop.textContent=k.textContent; pop.style.left=(r.left-kr.left+r.width/2)+'px'; pop.style.top=(r.top-kr.top)+'px';
     pop.classList.add('on'); clearTimeout(popT); popT=setTimeout(()=>pop.classList.remove('on'),140);
   }
   press(k);
-  if(k.dataset.a==='bs'){ clearInterval(bsTimer); bsTimer=setTimeout(()=>{bsTimer=setInterval(()=>{query=query.slice(0,-1);setQ();},90)},450); }
+  if(!VIDEO&&k.dataset.a==='bs'){ clearInterval(bsTimer); bsTimer=setTimeout(()=>{bsTimer=setInterval(()=>{query=query.slice(0,-1);setQ();},90)},450); }
 });
 const stopBs=()=>{clearTimeout(bsTimer);clearInterval(bsTimer);};
 kb.addEventListener('pointerup',stopBs); kb.addEventListener('pointercancel',stopBs); kb.addEventListener('pointerleave',stopBs);
@@ -238,7 +251,7 @@ const ro=new ResizeObserver(sizeUnits); ro.observe(page);
 
 function runSearch(){
   closeKb();
-  $('rq').textContent=query.trim()||'Black Oak';
+  $('rq').textContent=VIDEO?PRE+TYPE:(query.trim()||'Black Oak');
   const ld=$('load'); ld.style.transition='none'; ld.style.width='0'; ld.style.opacity=1;
   home.classList.remove('on'); res.classList.add('on'); res.scrollTop=0; sizeUnits();
   requestAnimationFrame(()=>{ ld.style.transition='width .45s ease-out, opacity .2s .5s'; ld.style.width='100%'; ld.style.opacity=0; });
@@ -249,7 +262,7 @@ const sb=$('springboard');
 // icon positions in the 828 x 1792 home-screen image
 const AK=0.873418, AOY=151, cols=[65,283,500,718], rows=[148,392,643,888,1118,1362];
 sb.insertAdjacentHTML('beforeend',rows.map(y=>cols.map(x=>`<button class="app" aria-label="App" style="left:${x*AK/828*100}%;top:${(y*AK+AOY)/1792*100}%;width:${170*AK/828*100}%;height:${165*AK/1792*100}%"></button>`).join('')).join(''));
-function resetSearch(){ query=''; shift=0; mode='abc'; drawKb(); closeKb(); res.scrollTop=0; }
+function resetSearch(){ query=VIDEO?PRE:''; typed=0; shift=VIDEO?1:0; mode='abc'; drawKb(); closeKb(); res.scrollTop=0; }
 function closeApp(){
   const cur=res.classList.contains('on')?res:home;
   if(V.open){ viewer.classList.remove('on','vis'); V.open=false; G=null; }
