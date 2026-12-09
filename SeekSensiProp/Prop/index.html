@@ -186,27 +186,28 @@ $('mag').addEventListener('click',e=>{e.stopPropagation();runSearch();});
 home.addEventListener('click',e=>{ if(!e.target.closest('.bar')&&home.classList.contains('typing')&&!e.target.closest('.kb')) closeKb(); });
 
 /* ---------- results ---------- */
-// rectangles in the 828 x 7324 artwork (2x pixels)
-const W2=828;
+// rectangles in the 826 x 8000 artwork (2x pixels)
+const W2=826, H2=8000;
 const photos=[
- {src:'trees.jpg',r:[16,691,766,386],rad:44},
- {src:'thumb1.jpg',r:[606,1141,195,196]},{src:'thumb2.jpg',r:[606,1368,194,196]},{src:'thumb3.jpg',r:[607,1595,195,197]},
- {src:'pawn.jpg',r:[31,1988,762,534],rad:44,hero:1},
- {src:'farm.jpg',r:[29,2559,779,545],rad:44},
- {src:'neon.jpg',r:[18,3504,318,345],rad:20},
- {src:'logo_bo.jpg',r:[17,4033,327,331],rad:30},
- {src:'bumper.jpg',r:[53,4514,708,471]},{src:'ferris.jpg',r:[50,5012,710,470]},
- {src:'picnic.jpg',r:[64,5596,716,502],hero:1,inset:3},
- {src:'baseball.jpg',r:[65,6116,712,466],hero:1,inset:3},
- {src:'sketch.jpg',r:[64,6617,705,517],hero:1,inset:3}
+ {src:'trees.jpg',r:[16,690,765,385],rad:44},
+ {src:'thumb1.jpg',r:[605,1139,195,196]},{src:'thumb2.jpg',r:[605,1365,195,197]},{src:'thumb3.jpg',r:[606,1592,196,197]},
+ {src:'pawn.jpg',r:[31,1984,762,535],rad:44,hero:1},
+ {src:'farm.jpg',r:[29,2554,779,545],rad:44},
+ {src:'hotel.jpg',r:[17,3248,779,551],rad:44},
+ {src:'neon.jpg',r:[20,4168,319,345],rad:20},
+ {src:'logo_bo.jpg',r:[17,4694,327,332],rad:30},
+ {src:'bumper.jpg',r:[52,5175,708,472]},{src:'ferris.jpg',r:[49,5672,711,470]},
+ {src:'picnic.jpg',r:[64,6255,715,502],hero:1,inset:3},
+ {src:'baseball.jpg',r:[64,6774,712,466],hero:1,inset:3},
+ {src:'sketch.jpg',r:[64,7274,704,517],hero:1,inset:3}
 ];
-const pct=(v,ax)=>(v/(ax?7324:W2)*100)+'%';
+const pct=(v,ax)=>(v/(ax?H2:W2)*100)+'%';
 page.insertAdjacentHTML('beforeend',photos.map((p,i)=>{
   const [x,y,w,h]=p.r, n=p.inset||0;
   const st=`left:${pct(x+n)};top:${pct(y+n,1)};width:${pct(w-2*n)};height:${pct(h-2*n,1)};`;
   return `<div class="hit" data-i="${i}" style="${st}" data-rad="${p.rad||0}">${p.hero?`<img src="${p.src.replace('.jpg','_sm.jpg')}" alt="" decoding="async">`:''}</div>`;
 }).join('')+`<div class="q" id="rq" style="left:${pct(164)};top:${pct(250,1)}"></div>
-<div class="hit" id="topbtn" style="left:${pct(640)};top:${pct(7210,1)};width:${pct(150)};height:${pct(86,1)}"></div>
+<div class="hit" id="topbtn" style="left:${pct(630)};top:${pct(7860,1)};width:${pct(165)};height:${pct(96,1)}"></div>
 <div class="hit" id="xbtn" style="left:${pct(20)};top:${pct(10,1)};width:${pct(110)};height:${pct(90,1)}"></div>`);
 function sizeUnits(){
   const u=page.clientWidth/W2; page.style.setProperty('--u',u);
