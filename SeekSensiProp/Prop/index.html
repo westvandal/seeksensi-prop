@@ -141,7 +141,7 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 const $=id=>document.getElementById(id);
 const home=$('home'),res=$('results'),viewer=$('viewer'),page=$('page'),kb=$('kb'),vimg=$('vimg');
 // VIDEO build: the bar starts with PRE and any key tap types the next letter of TYPE
-const VIDEO=false, PRE='Black ', TYPE='Oak';
+const VIDEO=true, PRE='Black ', TYPE='Oak';
 let query=VIDEO?PRE:'', typed=0;
 document.addEventListener('gesturestart',e=>e.preventDefault());
 document.addEventListener('dblclick',e=>e.preventDefault());
