@@ -102,6 +102,8 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 .k.sh.lock{background:#fff}.k.sh.lock svg{fill:#000}
 .k.sh.lock::after{content:"";position:absolute}
 .k.sh.on1,.k.sh.lock{background:#fff}
+.pop{position:absolute;transform:translate(-50%,-100%);margin-top:-4px;min-width:52px;height:56px;padding:0 8px;background:#fff;border-radius:9px;box-shadow:0 2px 6px rgba(0,0,0,.28);display:none;place-items:center;font-size:32px;pointer-events:none;z-index:2}
+.pop.on{display:grid}
 .kfoot{display:flex;justify-content:space-between;padding:4px 22px 18px}
 .kfoot svg{width:28px;height:28px;stroke:#555;fill:none;stroke-width:1.6}
 </style>
@@ -172,9 +174,28 @@ function press(k){
   else if(a==='abc'){ mode='abc'; drawKb(); }
   else if(a==='search'){ runSearch(); }
 }
+// any touch on the keyboard goes to the nearest key, so gaps and edges never miss
+function nearestKey(x,y){
+  // pick the row under the finger first, then the closest key in that row
+  let row=null,rd=1e9;
+  kb.querySelectorAll('.row').forEach(r=>{ const b=r.getBoundingClientRect();
+    const d=Math.max(b.top-y,0,y-(b.top+43)); if(d<rd){rd=d;row=r;} });
+  if(!row||rd>30) return null;
+  let best=null,bd=1e9;
+  row.querySelectorAll('.k').forEach(k=>{ const r=k.getBoundingClientRect();
+    const d=Math.max(r.left-x,0,x-r.right); if(d<bd){bd=d;best=k;} });
+  return best;
+}
+const pop=document.createElement('div'); pop.className='pop'; kb.appendChild(pop);
+let popT=null;
 kb.addEventListener('pointerdown',e=>{
-  const k=e.target.closest('.k'); if(!k) return; e.preventDefault();
+  const k=e.target.closest('.k')||nearestKey(e.clientX,e.clientY); if(!k) return; e.preventDefault();
   k.classList.add('dn'); setTimeout(()=>k.classList.remove('dn'),110);
+  if(k.classList.contains('lt')){ // iPhone-style letter preview above the key
+    const r=k.getBoundingClientRect(), kr=kb.getBoundingClientRect();
+    pop.textContent=k.textContent; pop.style.left=(r.left-kr.left+r.width/2)+'px'; pop.style.top=(r.top-kr.top)+'px';
+    pop.classList.add('on'); clearTimeout(popT); popT=setTimeout(()=>pop.classList.remove('on'),140);
+  }
   press(k);
   if(k.dataset.a==='bs'){ clearInterval(bsTimer); bsTimer=setTimeout(()=>{bsTimer=setInterval(()=>{query=query.slice(0,-1);setQ();},90)},450); }
 });
